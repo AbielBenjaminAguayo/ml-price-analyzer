@@ -1,0 +1,8 @@
+# Credenciales y tokens: nunca se suben
+config.json
+token.json
+
+# Resultados y archivos de Python
+*.xlsx
+__pycache__/
+*.pyc

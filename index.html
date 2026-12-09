@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML Price Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm integration spec written for an API reviewer
+   IDEA a one-page app dossier, like a filled-in technical review sheet
+   PICTURE the data route drawn large: account, authorization, search API, script, Excel file
+   COLOUR white ground, ink #14110f, ultramarine #1d2bd8, cool grey; night #0d0e18
+   TYPE Spectral 500 for titles, Inter for text and tables
+   LAYOUT title and key facts across the top, the route full width under it; phone stacks the stations */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6270,#a3a7b8);--line:light-dark(#dfe1e7,#262a3d);--blue:light-dark(#1d2bd8,#8d97ff);--tint:light-dark(#eef0fd,#161a35);--card:light-dark(#f6f7f9,#13162a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px)}
+.band{padding-block:clamp(28px,4vw,56px)}
+.band+.band{border-top:1px solid var(--line)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#codebox{background:var(--tint);border-bottom:2px solid var(--blue)}
+#codebox .wrap{padding-block:18px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+#codebox code{font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+#codebox button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--blue);color:#fff;cursor:pointer}
+#codebox p{margin:0;flex-basis:100%;font-size:14px;color:var(--mute)}
+</style>
+<div id="codebox" hidden>
+  <div class="wrap">
+    <strong>Authorization code received:</strong>
+    <code id="code"></code>
+    <button id="copy" type="button">Copy</button>
+    <p>Paste it in the terminal where the login step is waiting. It is valid for a short time only.</p>
+  </div>
+</div>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.top h1{font-size:clamp(34px,5vw,52px)}
+.lede{font-size:17px;color:var(--mute);max-width:62ch;margin:14px 0 0}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:2px solid var(--ink)}
+.facts div{padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+.facts dt{font-size:13px;color:var(--mute)}
+.facts dd{margin:2px 0 0;font-weight:500}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band wrap">
+  <div class="top">
+    <div>
+      <h1>ML Price Analyzer</h1>
+      <p class="lede">A personal Python tool that reads public search results from Mercado Libre México and turns them into an Excel summary of prices and competition. I use it to choose which products to sell and how to price my listings before sending stock to Mercado Envíos Full.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Use</dt><dd>Personal, own account only</dd></div>
+      <div><dt>Site</dt><dd>MLM (Mexico)</dd></div>
+      <div><dt>Scopes</dt><dd>read, offline_access</dd></div>
+      <div><dt>Writes to Mercado Libre</dt><dd>Nothing</dd></div>
+      <div><dt>Buyer data</dt><dd>None</dd></div>
+      <div><dt>Runs</dt><dd>Manual, a few per week</dd></div>
+    </dl>
+  </div>
+</header>
+
+<style>
+.route{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:8px;background:var(--tint);border-radius:14px;padding:clamp(18px,3vw,34px) clamp(12px,2vw,24px)}
+.st{position:relative;padding:0 10px;text-align:center}
+.st::after{content:"";position:absolute;top:34px;left:calc(50% + 38px);right:calc(-50% + 38px);height:2px;background:var(--blue)}
+.st:last-child::after{display:none}
+.dot{width:68px;height:68px;margin:0 auto 12px;border-radius:50%;background:var(--bg);border:2px solid var(--blue);display:grid;place-items:center}
+.dot svg{width:32px;height:32px;stroke:var(--blue);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.st b{display:block;font-weight:600;font-size:15px}
+.st span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+.st code{font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+@media(max-width:700px){.route{grid-template-columns:minmax(0,1fr);gap:18px;text-align:left}.st{display:grid;grid-template-columns:68px minmax(0,1fr);gap:14px;text-align:left;align-items:center;padding:0}.dot{margin:0}.st::after{top:70px;left:33px;right:auto;width:2px;height:18px}}
+</style>
+<section class="band wrap" aria-labelledby="h-flow">
+  <h2 id="h-flow">How data moves</h2>
+  <div class="route">
+    <div class="st"><div class="dot"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div><div><b>My account</b><span>I log in and authorize the app once</span></div></div>
+    <div class="st"><div class="dot"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><div><b>OAuth token</b><span>Code exchanged at <code>/oauth/token</code>, stored locally</span></div></div>
+    <div class="st"><div class="dot"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div><div><b>Search API</b><span><code>GET /sites/MLM/search</code> for my keywords</span></div></div>
+    <div class="st"><div class="dot"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M4 21h16"/></svg></div><div><b>Python script</b><span>Counts sellers, prices, Full and official stores</span></div></div>
+    <div class="st"><div class="dot"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></div><div><b>Excel file</b><span>Saved on my computer, never uploaded</span></div></div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;font-weight:500;color:var(--mute);border-bottom:2px solid var(--ink)}
+td code{font-size:13px;overflow-wrap:anywhere}
+ul.no{list-style:none;padding:0;margin:0}
+ul.no li{padding:9px 0 9px 30px;border-bottom:1px solid var(--line);position:relative}
+ul.no li::before{content:"";position:absolute;left:4px;top:19px;width:14px;height:2px;background:var(--blue)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band wrap">
+  <div class="two">
+    <div>
+      <h2>What it reads</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Field</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td><code>price</code>, <code>original_price</code></td><td>Price range and median per keyword</td></tr>
+          <tr><td><code>shipping.logistic_type</code></td><td>Share of listings already in Full</td></tr>
+          <tr><td><code>shipping.free_shipping</code></td><td>Share with free shipping</td></tr>
+          <tr><td><code>listing_type_id</code></td><td>Classic vs. premium listings</td></tr>
+          <tr><td><code>official_store_id</code>, <code>catalog_product_id</code></td><td>Presence of brands and catalog competition</td></tr>
+          <tr><td><code>seller.id</code></td><td>Number of sellers and the largest seller's share</td></tr>
+          <tr><td><code>sold_quantity</code></td><td>Reference ranges only, as the API returns them</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h2>What it never does</h2>
+      <ul class="no">
+        <li>Create, edit or pause listings, or change prices automatically</li>
+        <li>Read orders, messages, questions or any buyer information</li>
+        <li>Act on behalf of any account other than mine</li>
+        <li>Resell, publish or share the data with third parties</li>
+        <li>Send shoppers to other stores or price comparators</li>
+        <li>Run continuously: it waits 0.3 s between pages and a typical run is 40 to 80 requests</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+.out{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,2vw,22px)}
+.out table{font-size:14px;min-width:620px}
+.out td.n,.out th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.bar{display:inline-block;height:8px;border-radius:4px;background:var(--blue);vertical-align:middle;margin-left:6px}
+</style>
+<section class="band wrap" aria-labelledby="h-out">
+  <h2 id="h-out">What the output looks like</h2>
+  <div class="out">
+    <div class="scroll"><table id="sample">
+      <thead><tr><th>Keyword</th><th class="n">Listings read</th><th class="n">Sellers</th><th class="n">Largest seller</th><th class="n">Median price</th><th class="n">In Full</th><th class="n">Official stores</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="note">Sample with illustrative figures, to show the format of the "Resumen" sheet. Real runs read live public search results.</p>
+  </div>
+</section>
+
+<style>
+.sec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,36px)}
+.sec h3{font:600 16px/1.3 Inter,system-ui,sans-serif;margin:0 0 6px}
+.sec p{margin:0;color:var(--mute);font-size:15px}
+@media(max-width:760px){.sec{grid-template-columns:minmax(0,1fr)}}
+footer{font-size:14px;color:var(--mute)}
+footer p{margin:4px 0}
+</style>
+<section class="band wrap" aria-labelledby="h-sec">
+  <h2 id="h-sec">Security and limits</h2>
+  <div class="sec">
+    <div><h3>Credentials stay local</h3><p>Client ID, secret and tokens live in two local files on my computer. They are not committed to any repository or shared.</p></div>
+    <div><h3>Standard OAuth</h3><p>Authorization code flow with an HTTPS redirect URI. Expired tokens are renewed with the refresh token, with no stored password.</p></div>
+    <div><h3>Light, manual use</h3><p>Runs only when I start it, up to 50 results per page and a few hundred results per keyword, with retries that back off on rate limits.</p></div>
+  </div>
+</section>
+
+<footer class="band wrap">
+  <p>Owner: Abiel Aguayo, Nuevo León, Mexico. Mercado Libre account: ABIELBENJAMNAGUAYODELACR.</p>
+  <p>Built with Python 3, requests, pandas and openpyxl. Independent personal project, not affiliated with Mercado Libre.</p>
+  <p>Last updated December 9, 2026.</p>
+</footer>
+
+<script>
+{
+  const rows=[
+    ["stainless steel tumbler",200,64,0.09,389,0.41,0.06],
+    ["cable organizer",200,88,0.05,179,0.22,0.02],
+    ["desk phone stand",200,51,0.14,149,0.35,0.04]
+  ];
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const pct=v=>Math.round(v*100)+"%";
+  const money=v=>"$"+v.toLocaleString("en-US");
+  document.querySelector("#sample tbody").innerHTML=rows.map(r=>
+    `<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${pct(r[3])}</td><td class="n">${money(r[4])} MXN</td><td class="n">${pct(r[5])}<span class="bar" style="width:${Math.round(r[5]*60)}px"></span></td><td class="n">${pct(r[6])}</td></tr>`
+  ).join("");
+
+  const code=new URLSearchParams(location.search).get("code");
+  if(code){
+    document.getElementById("code").textContent=code;
+    document.getElementById("codebox").hidden=false;
+    const btn=document.getElementById("copy");
+    btn.addEventListener("click",async()=>{
+      try{await navigator.clipboard.writeText(code);btn.textContent="Copied";}
+      catch(e){btn.textContent="Select and copy it";}
+    });
+  }
+}
+</script>
+</body>
+</html>
