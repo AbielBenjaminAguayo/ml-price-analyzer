@@ -2,7 +2,7 @@
 
 Personal Python tool that reads public search results from Mercado Libre México (site MLM) and summarizes price and competition data into an Excel file. It is used with the owner's own account only, to choose products and set prices before selling with Mercado Envíos Full.
 
-Project page: https://1234456279887987.github.io/ml-price-analyzer/
+Project page: https://abielbenjaminaguayo.github.io/ml-price-analyzer/
 
 ## What it does
 
